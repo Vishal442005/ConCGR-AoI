@@ -311,6 +311,16 @@ SimMetrics SwarmSimulator::run_protocol(const std::string& protocol_name, uint32
             routers[i] = std::make_unique<ProphetRouter>(i);
         } else if (protocol_name == "Deterministic-CGR") {
             routers[i] = std::make_unique<DeterministicCgrRouter>(i, nominal_plan_);
+        } else if (protocol_name == "CGR-ETO") {
+            DeterministicCgrRouter::Config dcfg;
+            dcfg.use_eto = true;
+            dcfg.protocol_name = "CGR-ETO";
+            routers[i] = std::make_unique<DeterministicCgrRouter>(i, nominal_plan_, dcfg);
+        } else if (protocol_name == "Static-Margin-CGR") {
+            DeterministicCgrRouter::Config dcfg;
+            dcfg.static_margin_sec = 10.0;
+            dcfg.protocol_name = "Static-Margin-CGR";
+            routers[i] = std::make_unique<DeterministicCgrRouter>(i, nominal_plan_, dcfg);
         } else if (protocol_name == "Connected-FANET") {
             routers[i] = std::make_unique<ConnectedFanetRouter>(i);
         } else { // "ConCGR-AoI"

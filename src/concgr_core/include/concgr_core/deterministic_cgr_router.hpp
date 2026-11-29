@@ -11,12 +11,15 @@ class DeterministicCgrRouter : public DtnRouterBase {
 public:
     struct Config {
         size_t max_buffer_bytes{8 * 1024 * 1024};
+        bool use_eto{false};           // Earliest-Transmission Opportunity (CGR-ETO)
+        double static_margin_sec{0.0}; // Fixed conservative guard margin (Static-Margin CGR)
+        std::string protocol_name{"Deterministic-CGR"};
     };
 
     DeterministicCgrRouter(uint32_t node_id, const std::vector<ContactNominal>& nominal_plan);
     DeterministicCgrRouter(uint32_t node_id, const std::vector<ContactNominal>& nominal_plan, const Config& config);
 
-    std::string get_protocol_name() const override { return "Deterministic-CGR"; }
+    std::string get_protocol_name() const override { return config_.protocol_name; }
 
     void on_bundle_generated(const Bundle& bundle, double current_time) override;
     void on_bundle_received(const Bundle& bundle, double current_time) override;

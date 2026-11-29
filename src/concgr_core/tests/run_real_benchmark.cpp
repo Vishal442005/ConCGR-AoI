@@ -29,7 +29,8 @@ MetricStats compute_stats(const std::vector<double>& vals) {
     return s;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    bool ablation_only = (argc > 1 && std::string(argv[1]) == "--ablation");
     std::cout << "================================================================================" << std::endl;
     std::cout << "ConCGR-AoI: Full-Scale Empirical Benchmark Campaign (Phase 2 Execution)" << std::endl;
     std::cout << "Terrain: Real NASA SRTM 30m DEM (Kangra Valley, Himalayas: 5 km x 5 km)" << std::endl;
@@ -38,14 +39,9 @@ int main() {
     std::cout << "Channel Model: ITU-R P.526 Knife-Edge Diffraction + 802.11p PHY rate fallback" << std::endl;
     std::cout << "================================================================================" << std::endl;
 
-    std::vector<std::string> protocols = {
-        "Connected-FANET",
-        "Epidemic",
-        "Spray-and-Wait",
-        "PRoPHETv2",
-        "Deterministic-CGR",
-        "ConCGR-AoI"
-    };
+    std::vector<std::string> protocols = ablation_only
+        ? std::vector<std::string>{"Deterministic-CGR", "CGR-ETO", "Static-Margin-CGR"}
+        : std::vector<std::string>{"Connected-FANET", "Epidemic", "Spray-and-Wait", "PRoPHETv2", "Deterministic-CGR", "ConCGR-AoI"};
 
     const size_t num_seeds = 5; // 5 full 20-minute mission seeds per protocol
     const std::vector<uint32_t> seeds = {101, 202, 303, 404, 505};
@@ -62,7 +58,10 @@ int main() {
     // Storage for results: protocol -> list of SimMetrics
     std::unordered_map<std::string, std::vector<concgr::SimMetrics>> results;
 
-    std::ofstream raw_csv("/home/jarvis/concgr_dtn_ws/data/benchmark_results_raw.csv");
+    std::string raw_path = ablation_only
+        ? "/home/jarvis/concgr_dtn_ws/data/ablation_cgr_variants.csv"
+        : "/home/jarvis/concgr_dtn_ws/data/benchmark_results_raw.csv";
+    std::ofstream raw_csv(raw_path);
     raw_csv << "Protocol,Seed,TotalGen,Delivered,BDR_Pct,DMR_Pct,P50_AoI_s,P95_AoI_s,P99_AoI_s,Overhead,Evictions,SolveTime_us\n";
 
     for (uint32_t seed : seeds) {

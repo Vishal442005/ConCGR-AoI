@@ -98,21 +98,24 @@ std::vector<RouteHop> DeterministicCgrRouter::compute_nominal_dijkstra(
             continue;
         }
 
-        // Uncalibrated nominal search: uses raw [t_start, t_end]
+        // Contact search: supports SABR/Deterministic-CGR, CGR-ETO, and Static-Margin CGR
         for (const auto& c : nominal_plan_) {
             if (c.tx_id != curr.node) continue;
-            if (c.t_end <= curr.earliest_time) continue;
+            double eff_start = c.t_start + config_.static_margin_sec;
+            double eff_end = c.t_end - config_.static_margin_sec;
+            if (eff_end <= curr.earliest_time || eff_end <= eff_start) continue;
 
-            double tx_start = std::max(curr.earliest_time, c.t_start);
+            double tx_start = std::max(curr.earliest_time, eff_start);
             double tx_dur = bundle_bits / c.rate_bps;
             double tx_end = tx_start + tx_dur;
 
-            if (tx_end > c.t_end) continue; // Doesn't fit in nominal window
+            if (tx_end > eff_end) continue; // Doesn't fit in effective window
 
+            double metric = config_.use_eto ? tx_start : tx_end;
             uint32_t nxt = c.rx_id;
             auto it = best_time.find(nxt);
-            if (it == best_time.end() || tx_end < it->second) {
-                best_time[nxt] = tx_end;
+            if (it == best_time.end() || metric < it->second) {
+                best_time[nxt] = metric;
 
                 CgrSearchNode nxt_node;
                 nxt_node.node = nxt;
